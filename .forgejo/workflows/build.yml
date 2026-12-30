@@ -1,0 +1,21 @@
+name: Build dind-nvidia-glibc
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker
+        run: |
+          echo "DOCKER_HOST=tcp://dind:2375" >> $GITHUB_ENV
+      - name: Build image
+        run: docker build -t macvision.vpn:3000/vincent/dind-nvidia-glibc:latest .
+      - name: Login to Forgejo registry
+        run: echo "${{ secrets.FORGEJO_TOKEN }}" | docker login macvision.vpn:3000 -u vincent --password-stdin
+      - name: Push image
+        run: docker push macvision.vpn:3000/vincent/dind-nvidia-glibc:latest
