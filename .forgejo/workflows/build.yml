@@ -21,8 +21,6 @@ jobs:
             echo "No supported package manager found" >&2
             exit 1
           fi
-      - name: Set up Docker
-        run: echo "DOCKER_HOST=tcp://dind:2375" >> $GITHUB_ENV
       - name: Login to Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u pich02 --password-stdin
       - name: Build image
