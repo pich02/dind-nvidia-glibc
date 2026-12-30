@@ -1,30 +1,30 @@
 # dind-nvidia-glibc
 
-Image Docker-in-Docker (glibc/Ubuntu) avec NVIDIA Container Toolkit, pensée pour les runners Forgejo/act qui doivent exécuter des jobs GPU/Vulkan.
+Docker-in-Docker image (glibc/Ubuntu) with the NVIDIA Container Toolkit, designed for Forgejo/act runners that need to run GPU/Vulkan CI jobs.
 
-## Pourquoi
+## Why
 
-- `docker:dind` (Alpine/musl) rend l'intégration NVIDIA/toolkit plus fragile.
-- Les jobs (ex: O3DE smoke) ont besoin de Vulkan + GPU NVIDIA dans des conteneurs lancés **par** le daemon DinD.
-- La version du driver hôte change (ex: `620.73.04` -> `620.85.02`). L'image ne doit **pas** embarquer les libs driver : elles sont montées depuis l'hôte.
+- `docker:dind` (Alpine/musl) makes NVIDIA/toolkit integration more fragile.
+- Jobs (e.g. O3DE smoke) need Vulkan + an NVIDIA GPU inside containers launched **by** the DinD daemon.
+- The host driver version changes (e.g. `620.73.04` -> `620.85.02`). The image must **not** bundle driver libraries: they are mounted from the host.
 
-## Comment ça marche
+## How it works
 
-L'image installe `docker.io` + `nvidia-container-toolkit` + les helpers `dockerd-entrypoint.sh`.
+The image installs `docker.io` + `nvidia-container-toolkit` + the `dockerd-entrypoint.sh` helpers.
 
-Au démarrage, `entrypoint.sh` :
+On startup, `entrypoint.sh`:
 
-1. Symlink les libs NVIDIA de l'hôte depuis `/host-libs` vers `/usr/lib/x86_64-linux-gnu` (`libnvidia-*`, `libcuda*`, `libEGL_nvidia*`, `libGLX_nvidia*`, `libGLESv*_nvidia*`, `libnvoptix*`, `libcudadebugger*`) + `libtirpc` si présent.
-2. Copie les ICD Vulkan/EGL depuis les mounts hôte :
-   - `/host-vulkan-icd/nvidia_icd.json` -> `/usr/share/vulkan/icd.d/` et `/etc/vulkan/icd.d/`
+1. Symlinks host NVIDIA libraries from `/host-libs` into `/usr/lib/x86_64-linux-gnu` (`libnvidia-*`, `libcuda*`, `libEGL_nvidia*`, `libGLX_nvidia*`, `libGLESv*_nvidia*`, `libnvoptix*`, `libcudadebugger*`) + `libtirpc` when present.
+2. Copies Vulkan/EGL ICDs from the host mounts:
+   - `/host-vulkan-icd/nvidia_icd.json` -> `/usr/share/vulkan/icd.d/` and `/etc/vulkan/icd.d/`
    - `/host-egl/10_nvidia.json` -> `/usr/share/glvnd/egl_vendor.d/`
-3. Copie un spec CDI optionnel `/host-cdi/nvidia.yaml` -> `/etc/cdi/nvidia.yaml`.
-4. Configure le runtime NVIDIA pour Docker (`nvidia-ctk runtime configure`).
-5. Lance `dockerd-entrypoint.sh` (ou `dockerd` en fallback).
+3. Copies an optional CDI spec `/host-cdi/nvidia.yaml` -> `/etc/cdi/nvidia.yaml`.
+4. Configures the NVIDIA runtime for Docker (`nvidia-ctk runtime configure`).
+5. Starts `dockerd-entrypoint.sh` (or falls back to `dockerd`).
 
-Résultat : le daemon Docker du DinD dispose du runtime NVIDIA et voit les libs driver de l'hôte ; les conteneurs job lancés avec `--gpus all` reçoivent l'injection NVIDIA.
+Result: the DinD Docker daemon has the NVIDIA runtime and sees the host driver libraries; job containers started with `--gpus all` receive the NVIDIA injection.
 
-## Mounts requis (compose DinD)
+## Required mounts (DinD compose)
 
 ```yaml
 services:
@@ -47,19 +47,19 @@ services:
       - /usr/share/glvnd/egl_vendor.d:/host-egl:ro
 ```
 
-> Ne pas forcer `command:` sauf besoin : l'entrypoint de l'image gère l'init. `DOCKER_TLS_CERTDIR=` désactive TLS (comme dind classique sur réseau interne).
+> Do not override `command:` unless necessary: the image entrypoint handles init. `DOCKER_TLS_CERTDIR=` disables TLS (like classic dind on an internal network).
 
-## Config runner Forgejo (act_runner)
+## Forgejo runner config (act_runner)
 
-Le runner crée les conteneurs job via le Docker du DinD. Il faut passer les capacités GPU **et** autoriser les mounts :
+The runner creates job containers through the DinD Docker daemon. You must pass GPU capabilities **and** allow the mounts:
 
-- `container.options` (exemple) :
+- `container.options` (example):
   ```
   --cpus=6 --gpus all -e NVIDIA_VISIBLE_DEVICES=all -e NVIDIA_DRIVER_CAPABILITIES=graphics,compute,utility --device /dev/dri --device /dev/nvidia0 --device /dev/nvidiactl --device /dev/nvidia-uvm --device /dev/nvidia-uvm-tools --device /dev/nvidia-modeset -v /var/run/docker.sock:/var/run/docker.sock -v /usr/share/vulkan/icd.d/nvidia_icd.json:/usr/share/vulkan/icd.d/nvidia_icd.json:ro -v /usr/share/glvnd/egl_vendor.d/10_nvidia.json:/usr/share/glvnd/egl_vendor.d/10_nvidia.json:ro
   ```
-- `container.valid_volumes` doit inclure au minimum : `/var/run`, `/var/run/docker.sock`, les chemins de cache, **et** les deux fichiers ICD/vendor ci-dessus (sinon le runner les ignore silencieusement).
+- `container.valid_volumes` must include at least: `/var/run`, `/var/run/docker.sock`, cache paths, **and** the two ICD/vendor files above (otherwise the runner silently ignores them).
 
-### Exemple (compose + config runner, à adapter)
+### Example (compose + runner config, adapt as needed)
 
 ```yaml
 services:
@@ -67,7 +67,7 @@ services:
     image: pich02/dind-nvidia-glibc:latest
     privileged: true
     environment:
-      - DOCKER_TLS_CERTDIR=          # désactive TLS sur le daemon DinD
+      - DOCKER_TLS_CERTDIR=          # disables TLS on the DinD daemon
     devices:
       - /dev/dri:/dev/dri
       - /dev/nvidia0:/dev/nvidia0
@@ -86,7 +86,7 @@ services:
     depends_on:
       - dind
     environment:
-      - DOCKER_HOST=tcp://dind:2375  # le runner pilote le daemon DinD
+      - DOCKER_HOST=tcp://dind:2375  # runner talks to the DinD daemon
     volumes:
       - runner-data:/data
       - ./config.yml:/config.yml:ro
@@ -97,11 +97,11 @@ volumes:
   runner-data:
 ```
 
-Extrait `config.yml` (act_runner) :
+`config.yml` excerpt (act_runner):
 
 ```yaml
 container:
-  network: <reseau_compose_du_service_dind>   # ex: forgejo-runners_default
+  network: <compose_network_of_the_dind_service>   # e.g. forgejo-runners_default
   options: >-
     --gpus all
     -e NVIDIA_VISIBLE_DEVICES=all
@@ -117,18 +117,18 @@ container:
     - /var/run/docker.sock
     - /usr/share/vulkan/icd.d/nvidia_icd.json
     - /usr/share/glvnd/egl_vendor.d/10_nvidia.json
-    # + volumes de cache éventuels
+    # + any cache volumes
 ```
 
-> Les conteneurs job sont créés par le daemon DinD (pas par le Docker hôte). Le runner doit donc joindre le même réseau Docker que `dind`, et les options GPU/ICD sont appliquées aux conteneurs job via `container.options` + `valid_volumes`.
+> Job containers are created by the DinD daemon (not the host Docker). The runner must therefore join the same Docker network as `dind`, and GPU/ICD options are applied to job containers via `container.options` + `valid_volumes`.
 
 ## Caveats
 
-- `--gpus all` injecte les libs NVIDIA, mais l'injection automatique des ICD Vulkan peut ne pas suffire selon l'environnement : le mount explicite des ICD/vendor dans les options runner est le contournement fiable.
-- Les libs driver viennent de l'hôte (mount `/host-libs`) : pas de rebuild d'image quand le driver change.
-- Si le runtime NVIDIA du **démon Docker hôte** est désynchronisé (driver mis à jour, libs manquantes), éviter la réservation `deploy.resources.devices driver=nvidia` côté hôte et préférer les devices + mounts explicites.
-- Le runner `valid_volumes` filtre silencieusement les volumes non autorisés (`[...] is not a valid volume, will be ignored`).
+- `--gpus all` injects NVIDIA libraries, but automatic Vulkan ICD injection may not be sufficient depending on the environment: explicitly mounting the ICD/vendor files in the runner options is the reliable workaround.
+- Driver libraries come from the host (`/host-libs` mount): no image rebuild is needed when the driver changes.
+- If the **host Docker daemon's** NVIDIA runtime is out of sync (driver updated, missing libraries), avoid the `deploy.resources.devices driver=nvidia` reservation on the host side and prefer explicit devices + mounts.
+- Runner `valid_volumes` silently filters unapproved volumes (`[...] is not a valid volume, will be ignored`).
 
-## Build / publication
+## Build / publishing
 
-CI Forgejo : `.forgejo/workflows/build.yml` build l'image sur chaque push (toutes branches et tags). La publication sur Docker Hub (`pich02/dind-nvidia-glibc`) se fait uniquement lors d'un push de tag `v*` (publie le tag de version `${{ github.ref_name }}` + `latest`). Le déclenchement manuel `workflow_dispatch` est disponible (publication uniquement si lancé sur une ref de tag `v*`). Secret requis : `DOCKERHUB_TOKEN`.
+Forgejo CI: `.forgejo/workflows/build.yml` builds the image on every push (all branches and tags). Publishing to Docker Hub (`pich02/dind-nvidia-glibc`) happens only on a `v*` tag push (publishes the version tag `${{ github.ref_name }}` + `latest`). Manual `workflow_dispatch` is available (publishes only when run on a `v*` tag ref). Required secret: `DOCKERHUB_TOKEN`.
