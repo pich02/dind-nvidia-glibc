@@ -4,9 +4,11 @@ set -e
 # Symlink host NVIDIA driver libs when mounted at /host-libs (driver-version independent)
 if [ -d /host-libs ]; then
   find /host-libs -maxdepth 1 \( -name 'libnvidia-*' -o -name 'libcuda*' -o -name 'libEGL_nvidia*' -o -name 'libGLESv*_nvidia*' -o -name 'libGLX_nvidia*' -o -name 'libnvoptix*' -o -name 'libcudadebugger*' \) -exec ln -sf {} /usr/lib/x86_64-linux-gnu/ \; 2>/dev/null || true
-  # nvidia-container-cli may need libtirpc
+  # nvidia-container-cli may need libtirpc/libelf from host
   [ -e /host-libs/libtirpc.so.3 ] && ln -sf /host-libs/libtirpc.so.3 /usr/lib/x86_64-linux-gnu/libtirpc.so.3 || true
   [ -e /host-libs/libtirpc.so.3.0.0 ] && ln -sf /host-libs/libtirpc.so.3.0.0 /usr/lib/x86_64-linux-gnu/libtirpc.so.3.0.0 || true
+  [ -e /host-libs/libelf.so.1 ] && ln -sf /host-libs/libelf.so.1 /usr/lib/x86_64-linux-gnu/libelf.so.1 || true
+  for f in /host-libs/libelf-*.so; do [ -e "$f" ] && ln -sf "$f" /usr/lib/x86_64-linux-gnu/$(basename "$f") || true; done
 fi
 
 # Vulkan/EGL ICD files (mount host dirs at /host-vulkan-icd and /host-egl)
