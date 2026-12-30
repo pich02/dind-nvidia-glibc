@@ -26,6 +26,7 @@ Provide a **glibc DinD + NVIDIA Container Toolkit** image for Forgejo runners th
 ## Release process
 
 - Every git tag creation (`v*`) must be accompanied by a Forgejo release/publication for that tag and an update to `CHANGELOG.md`.
+- `CHANGELOG.md` must follow the [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) format.
 
 ## Integration context (forgejo-runners / azza stack)
 
