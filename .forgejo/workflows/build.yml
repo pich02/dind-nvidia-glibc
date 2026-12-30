@@ -16,15 +16,10 @@ jobs:
             apk add --no-cache docker-cli
           fi
       - name: Set up Docker
-        run: |
-          echo "DOCKER_HOST=tcp://dind:2375" >> $GITHUB_ENV
-      - name: Login to Forgejo registry
-        run: echo "${{ secrets.FORGEJO_TOKEN }}" | docker login macvision.vpn:3000 -u vincent --password-stdin
+        run: echo "DOCKER_HOST=tcp://dind:2375" >> $GITHUB_ENV
       - name: Login to Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u pich02 --password-stdin
       - name: Build image
-        run: docker build -t macvision.vpn:3000/vincent/dind-nvidia-glibc:latest -t pich02/dind-nvidia-glibc:latest .
-      - name: Push to Forgejo registry
-        run: docker push macvision.vpn:3000/vincent/dind-nvidia-glibc:latest
+        run: docker build -t pich02/dind-nvidia-glibc:latest .
       - name: Push to Docker Hub
         run: docker push pich02/dind-nvidia-glibc:latest
