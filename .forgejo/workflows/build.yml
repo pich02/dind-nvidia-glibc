@@ -3,6 +3,7 @@ name: Build and push dind-nvidia-glibc
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 jobs:
@@ -17,9 +18,16 @@ jobs:
           curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz -o /tmp/docker.tgz
           tar xzf /tmp/docker.tgz --strip-components=1 -C /usr/local/bin docker/docker
           docker --version
-      - name: Login to Docker Hub
-        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u pich02 --password-stdin
       - name: Build image
         run: docker build -t pich02/dind-nvidia-glibc:latest .
+      - name: Tag versioned image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: docker tag pich02/dind-nvidia-glibc:latest pich02/dind-nvidia-glibc:${{ github.ref_name }}
+      - name: Login to Docker Hub
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u pich02 --password-stdin
       - name: Push to Docker Hub
-        run: docker push pich02/dind-nvidia-glibc:latest
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          docker push pich02/dind-nvidia-glibc:${{ github.ref_name }}
+          docker push pich02/dind-nvidia-glibc:latest
