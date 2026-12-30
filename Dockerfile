@@ -14,8 +14,7 @@ RUN curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | gpg --dearm
  && apt-get update && apt-get install -y --no-install-recommends nvidia-container-toolkit \
  && rm -rf /var/lib/apt/lists/*
 
-RUN nvidia-ctk runtime configure --runtime=docker --config=/etc/docker/daemon.json \
- && nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
+RUN nvidia-ctk runtime configure --runtime=docker --config=/etc/docker/daemon.json
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
