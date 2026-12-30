@@ -23,6 +23,10 @@ Provide a **glibc DinD + NVIDIA Container Toolkit** image for Forgejo runners th
 - Green Forgejo CI build.
 - Real smoke test: a Forgejo job that runs a container with `--gpus all` + `NVIDIA_DRIVER_CAPABILITIES=graphics,compute,utility` and verifies `vulkaninfo --summary` detects the NVIDIA GPU (not only `llvmpipe`).
 
+## Release process
+
+- Every git tag creation (`v*`) must be accompanied by a Forgejo release/publication for that tag and an update to `CHANGELOG.md`.
+
 ## Integration context (forgejo-runners / azza stack)
 
 - DinD runs on azza (Dockhand 5 env), `forgejo-runners` stack.
