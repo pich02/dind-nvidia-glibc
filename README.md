@@ -68,4 +68,4 @@ Le runner crée les conteneurs job via le Docker du DinD. Il faut passer les cap
 
 ## Build / publication
 
-CI Forgejo : `.forgejo/workflows/build.yml` build et push `pich02/dind-nvidia-glibc:latest` sur Docker Hub (secret `DOCKERHUB_TOKEN`).
+CI Forgejo : `.forgejo/workflows/build.yml` build l'image sur chaque push (toutes branches et tags). La publication sur Docker Hub (`pich02/dind-nvidia-glibc`) se fait uniquement lors d'un push de tag `v*` (publie le tag de version `${{ github.ref_name }}` + `latest`). Le déclenchement manuel `workflow_dispatch` est disponible (publication uniquement si lancé sur une ref de tag `v*`). Secret requis : `DOCKERHUB_TOKEN`.
