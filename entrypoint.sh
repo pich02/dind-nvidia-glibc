@@ -9,6 +9,7 @@ if [ -d /host-libs ]; then
   [ -e /host-libs/libtirpc.so.3.0.0 ] && ln -sf /host-libs/libtirpc.so.3.0.0 /usr/lib/x86_64-linux-gnu/libtirpc.so.3.0.0 || true
   [ -e /host-libs/libelf.so.1 ] && ln -sf /host-libs/libelf.so.1 /usr/lib/x86_64-linux-gnu/libelf.so.1 || true
   for f in /host-libs/libelf-*.so; do [ -e "$f" ] && ln -sf "$f" /usr/lib/x86_64-linux-gnu/$(basename "$f") || true; done
+  ldconfig 2>/dev/null || true
 fi
 
 # Vulkan/EGL ICD files (mount host dirs at /host-vulkan-icd and /host-egl)
