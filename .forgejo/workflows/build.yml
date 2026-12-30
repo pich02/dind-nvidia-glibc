@@ -13,16 +13,9 @@ jobs:
       - name: Set up Docker
         run: |
           echo "DOCKER_HOST=tcp://dind:2375" >> $GITHUB_ENV
-      - name: Login to Docker Hub
-        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
       - name: Login to Forgejo registry
         run: echo "${{ secrets.FORGEJO_TOKEN }}" | docker login macvision.vpn:3000 -u vincent --password-stdin
       - name: Build image
         run: docker build -t macvision.vpn:3000/vincent/dind-nvidia-glibc:latest .
       - name: Push image to Forgejo registry
         run: docker push macvision.vpn:3000/vincent/dind-nvidia-glibc:latest
-      - name: Tag and push to Docker Hub (optional)
-        if: ${{ secrets.DOCKERHUB_USERNAME != '' }}
-        run: |
-          docker tag macvision.vpn:3000/vincent/dind-nvidia-glibc:latest ${{ secrets.DOCKERHUB_USERNAME }}/dind-nvidia-glibc:latest
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/dind-nvidia-glibc:latest
